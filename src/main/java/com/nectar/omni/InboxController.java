@@ -48,7 +48,7 @@ class InboxController {
 
     /** Simula o provedor entregando uma mensagem recebida. */
     @PostMapping("/webhooks/inbound")
-    MessageView inbound(@RequestBody InboundRequest req) {
+    MessageView inbound(@Valid @RequestBody InboundRequest req) {
         return service.ingest(req);
     }
 }

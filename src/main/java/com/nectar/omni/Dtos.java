@@ -9,12 +9,12 @@ public class Dtos {
 
     /** Corpo do webhook de mensagem recebida. */
     public record InboundRequest(
-            String provider,
+            @NotBlank String provider,
             String externalId,
-            String channelAccount,
-            String contactIdentity,
+            @NotBlank String channelAccount,
+            @NotBlank String contactIdentity,
             String contactName,
-            String text,
+            @NotBlank String text,
             Instant sentAt
     ) {
     }
