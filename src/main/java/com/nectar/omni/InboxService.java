@@ -82,20 +82,23 @@ class InboxService {
         return result;
     }
 
-    @Transactional
     public List<MessageView> getMessages(Long conversationId) {
-        Conversation conversation = conversations.findById(conversationId)
+        conversations.findById(conversationId)
                 .orElseThrow(() -> new IllegalArgumentException("Conversa nao encontrada: " + conversationId));
-
-        // Abrir a conversa zera o contador de nao-lidas.
-        conversation.setUnreadCount(0);
-        conversations.save(conversation);
 
         List<MessageView> result = new ArrayList<>();
         for (Message m : messages.findByConversationIdOrderBySentAtAsc(conversationId)) {
             result.add(MessageView.of(m));
         }
         return result;
+    }
+
+    @Transactional
+    void markAsRead(Long conversationId) {
+        Conversation conversation = conversations.findById(conversationId)
+                .orElseThrow(() -> new IllegalArgumentException("Conversation not found: " + conversationId));
+        conversation.setUnreadCount(0);
+        conversations.save(conversation);
     }
 
     // --- Envio ---
