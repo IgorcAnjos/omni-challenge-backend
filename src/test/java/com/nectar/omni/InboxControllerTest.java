@@ -21,6 +21,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -74,12 +75,42 @@ class InboxControllerTest {
     }
 
     @Test
-    void abrirConversaZeraUnreadCount() throws Exception {
+    void abrirConversaGetMensagensNaoZeraUnreadCount() throws Exception {
         mvc.perform(get("/api/conversations"))
                 .andExpect(jsonPath("$[?(@.id==1)].unreadCount").value(4));
 
         mvc.perform(get("/api/conversations/1/messages"))
                 .andExpect(status().isOk());
+
+        mvc.perform(get("/api/conversations"))
+                .andExpect(jsonPath("$[?(@.id==1)].unreadCount").value(4));
+    }
+
+    @Test
+    void patchReadZeraUnreadCount() throws Exception {
+        mvc.perform(get("/api/conversations"))
+                .andExpect(jsonPath("$[?(@.id==1)].unreadCount").value(4));
+
+        mvc.perform(patch("/api/conversations/1/read"))
+                .andExpect(status().isNoContent());
+
+        mvc.perform(get("/api/conversations"))
+                .andExpect(jsonPath("$[?(@.id==1)].unreadCount").value(0));
+    }
+
+    @Test
+    void patchReadConversaInexistenteRetorna404() throws Exception {
+        mvc.perform(patch("/api/conversations/9999/read"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void patchReadIdempotente() throws Exception {
+        mvc.perform(patch("/api/conversations/1/read"))
+                .andExpect(status().isNoContent());
+
+        mvc.perform(patch("/api/conversations/1/read"))
+                .andExpect(status().isNoContent());
 
         mvc.perform(get("/api/conversations"))
                 .andExpect(jsonPath("$[?(@.id==1)].unreadCount").value(0));
