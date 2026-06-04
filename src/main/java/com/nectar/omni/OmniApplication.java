@@ -43,6 +43,7 @@ public class OmniApplication {
             seedInbound(messages, c1, "evt-1004", "numero do pedido: 4421", base.plus(2, ChronoUnit.MINUTES));
             c1.setUnreadCount(4);
             c1.setLastMessageAt(base.plus(10, ChronoUnit.MINUTES));
+            c1.setLastMessagePreview("Podem verificar?");
             conversations.save(c1);
 
             Conversation c2 = conversations.save(new Conversation("gram", "loja-oficial", "@joao.lima", "Joao Lima"));
@@ -50,6 +51,7 @@ public class OmniApplication {
             seedInbound(messages, c2, "evt-2002", "quero trocar um produto", base.plus(22, ChronoUnit.MINUTES));
             c2.setUnreadCount(2);
             c2.setLastMessageAt(base.plus(22, ChronoUnit.MINUTES));
+            c2.setLastMessagePreview("quero trocar um produto");
             conversations.save(c2);
 
             Conversation c3 = conversations.save(new Conversation("zap", "suporte", "+5521988887777", "Carla Dias"));
@@ -58,6 +60,7 @@ public class OmniApplication {
             seedInbound(messages, c3, "evt-3002", "Queria a segunda via do boleto", base.plus(33, ChronoUnit.MINUTES));
             c3.setUnreadCount(1);
             c3.setLastMessageAt(base.plus(33, ChronoUnit.MINUTES));
+            c3.setLastMessagePreview("Queria a segunda via do boleto");
             conversations.save(c3);
         };
     }
