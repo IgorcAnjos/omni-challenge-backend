@@ -44,6 +44,8 @@ class Conversation {
 
     private Instant lastMessageAt;
 
+    private String lastMessagePreview;
+
     Conversation() {
     }
 
@@ -61,9 +63,11 @@ class Conversation {
     String getContactName() { return contactName; }
     int getUnreadCount() { return unreadCount; }
     Instant getLastMessageAt() { return lastMessageAt; }
+    String getLastMessagePreview() { return lastMessagePreview; }
 
     void setUnreadCount(int unreadCount) { this.unreadCount = unreadCount; }
     void setLastMessageAt(Instant lastMessageAt) { this.lastMessageAt = lastMessageAt; }
+    void setLastMessagePreview(String lastMessagePreview) { this.lastMessagePreview = lastMessagePreview; }
 }
 
 @Entity
@@ -78,7 +82,7 @@ class Message {
      * Id do evento no provedor de origem. Nulo para mensagens enviadas pelo
      * atendente (outbound).
      */
-    @Column(name = "external_id")
+    @Column(name = "external_id", unique = true)
     private String externalId;
 
     @Column(nullable = false)
