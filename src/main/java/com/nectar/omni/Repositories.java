@@ -15,7 +15,7 @@ interface ConversationRepository extends JpaRepository<Conversation, Long> {
 
 interface MessageRepository extends JpaRepository<Message, Long> {
 
-    List<Message> findByConversationIdOrderByIdAsc(Long conversationId);
+    List<Message> findByConversationIdOrderBySentAtAsc(Long conversationId);
 
-    Message findFirstByConversationIdOrderBySentAtDesc(Long conversationId);
+    Optional<Message> findByExternalId(String externalId);
 }

@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -35,6 +36,13 @@ class InboxService {
 
     @Transactional
     public MessageView ingest(InboundRequest req) {
+        if (req.externalId() != null) {
+            Optional<Message> existing = messages.findByExternalId(req.externalId());
+            if (existing.isPresent()) {
+                return MessageView.of(existing.get());
+            }
+        }
+
         Conversation conversation = conversations
                 .findByProviderAndChannelAccountAndContactIdentity(req.provider(), req.channelAccount(), req.contactIdentity())
                 .orElseGet(() -> conversations.save(new Conversation(
@@ -51,7 +59,11 @@ class InboxService {
         messages.save(message);
 
         conversation.setUnreadCount(conversation.getUnreadCount() + 1);
-        conversation.setLastMessageAt(message.getSentAt());
+        if (conversation.getLastMessageAt() == null
+                || message.getSentAt().isAfter(conversation.getLastMessageAt())) {
+            conversation.setLastMessageAt(message.getSentAt());
+            conversation.setLastMessagePreview(message.getText());
+        }
         conversations.save(conversation);
 
         return MessageView.of(message);
@@ -62,11 +74,10 @@ class InboxService {
     public List<ConversationSummary> listConversations() {
         List<ConversationSummary> result = new ArrayList<>();
         for (Conversation c : conversations.findAllByOrderByLastMessageAtDesc()) {
-            Message last = messages.findFirstByConversationIdOrderBySentAtDesc(c.getId());
             result.add(new ConversationSummary(
                     c.getId(), c.getProvider(), c.getChannelAccount(), c.getContactName(),
                     c.getContactIdentity(), c.getUnreadCount(), c.getLastMessageAt(),
-                    last != null ? last.getText() : null));
+                    c.getLastMessagePreview()));
         }
         return result;
     }
@@ -81,7 +92,7 @@ class InboxService {
         conversations.save(conversation);
 
         List<MessageView> result = new ArrayList<>();
-        for (Message m : messages.findByConversationIdOrderByIdAsc(conversationId)) {
+        for (Message m : messages.findByConversationIdOrderBySentAtAsc(conversationId)) {
             result.add(MessageView.of(m));
         }
         return result;
@@ -100,15 +111,18 @@ class InboxService {
         message.setText(text);
         message.setSentAt(Instant.now());
         message.setReceivedAt(Instant.now());
-        message.setDeliveryStatus(DeliveryStatus.SENT);
+        message.setDeliveryStatus(DeliveryStatus.PENDING);
         messages.save(message);
 
         try {
             providerClient.send(conversation.getProvider(), conversation.getContactIdentity(), text);
+            message.setDeliveryStatus(DeliveryStatus.SENT);
         } catch (Exception e) {
+            message.setDeliveryStatus(DeliveryStatus.FAILED);
         }
 
         conversation.setLastMessageAt(message.getSentAt());
+        conversation.setLastMessagePreview(text);
         conversations.save(conversation);
 
         return MessageView.of(message);
