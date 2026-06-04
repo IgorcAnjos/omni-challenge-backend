@@ -51,18 +51,28 @@ class InboxController {
 
     @PostMapping("/conversations/{id}/messages")
     MessageView reply(@PathVariable Long id, @Valid @RequestBody SendReplyRequest req) {
-        return service.sendReply(id, req.text());
+        MessageView msg = service.sendReply(id, req.text());
+        Dtos.ConversationSummary summary = service.getConversationSummary(id);
+        service.broadcast("conversation-updated", summary);
+        service.broadcast("message-added", new Dtos.MessageAddedEvent(id, msg));
+        return msg;
     }
 
     @PatchMapping("/conversations/{id}/read")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void read(@PathVariable Long id) {
         service.markAsRead(id);
+        Dtos.ConversationSummary summary = service.getConversationSummary(id);
+        service.broadcast("conversation-updated", summary);
     }
 
     /** Simula o provedor entregando uma mensagem recebida. */
     @PostMapping("/webhooks/inbound")
     MessageView inbound(@Valid @RequestBody InboundRequest req) {
-        return service.ingest(req);
+        MessageView msg = service.ingest(req);
+        Dtos.ConversationSummary summary = service.getConversationSummary(msg.conversationId());
+        service.broadcast("conversation-updated", summary);
+        service.broadcast("message-added", new Dtos.MessageAddedEvent(msg.conversationId(), msg));
+        return msg;
     }
 }
