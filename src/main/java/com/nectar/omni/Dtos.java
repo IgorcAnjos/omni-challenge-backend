@@ -55,4 +55,6 @@ public class Dtos {
             );
         }
     }
+
+    public record MessageAddedEvent(Long conversationId, MessageView message) {}
 }

@@ -8,11 +8,14 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import java.io.IOException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -25,11 +28,41 @@ class InboxService {
     private final ConversationRepository conversations;
     private final MessageRepository messages;
     private final ProviderClient providerClient;
+    private final List<SseEmitter> emitters = new CopyOnWriteArrayList<>();
 
     InboxService(ConversationRepository conversations, MessageRepository messages, ProviderClient providerClient) {
         this.conversations = conversations;
         this.messages = messages;
         this.providerClient = providerClient;
+    }
+
+    SseEmitter subscribe() {
+        SseEmitter emitter = new SseEmitter(Long.MAX_VALUE);
+        emitter.onCompletion(() -> emitters.remove(emitter));
+        emitter.onTimeout(() -> emitters.remove(emitter));
+        emitters.add(emitter);
+        return emitter;
+    }
+
+    void broadcast(String eventName, Object payload) {
+        List<SseEmitter> dead = new ArrayList<>();
+        for (SseEmitter emitter : emitters) {
+            try {
+                emitter.send(SseEmitter.event().name(eventName).data(payload));
+            } catch (IOException e) {
+                dead.add(emitter);
+            }
+        }
+        emitters.removeAll(dead);
+    }
+
+    Dtos.ConversationSummary getConversationSummary(Long conversationId) {
+        Conversation c = conversations.findById(conversationId)
+                .orElseThrow(() -> new IllegalArgumentException("Conversation not found: " + conversationId));
+        return new Dtos.ConversationSummary(
+                c.getId(), c.getProvider(), c.getChannelAccount(),
+                c.getContactName(), c.getContactIdentity(),
+                c.getUnreadCount(), c.getLastMessageAt(), c.getLastMessagePreview());
     }
 
     // --- Recebimento (webhook) ---
