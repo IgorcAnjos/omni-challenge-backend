@@ -24,6 +24,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -50,6 +51,15 @@ class InboxControllerTest {
         StubProviderClient stubProviderClient() {
             return new StubProviderClient();
         }
+    }
+
+    // --- SSE ---
+
+    @Test
+    void getEventsRetornaTextEventStream() throws Exception {
+        mvc.perform(get("/api/events")
+                        .accept(MediaType.TEXT_EVENT_STREAM))
+                .andExpect(request().asyncStarted());
     }
 
     // --- S1: B6 — 404 para conversa inexistente ---
