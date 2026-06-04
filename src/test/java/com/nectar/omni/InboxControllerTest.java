@@ -416,4 +416,70 @@ class InboxControllerTest {
             throw new AssertionError("Esperado 1 query, executadas: " + queryCount);
         }
     }
+
+    // --- G1: Validação do payload do webhook ---
+
+    @Test
+    void webhookSemProviderRetorna400() throws Exception {
+        mvc.perform(post("/api/webhooks/inbound")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"channelAccount\":\"loja-oficial\",\"contactIdentity\":\"+5511999998888\",\"text\":\"oi\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void webhookProviderBrancoRetorna400() throws Exception {
+        mvc.perform(post("/api/webhooks/inbound")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"provider\":\"   \",\"channelAccount\":\"loja-oficial\",\"contactIdentity\":\"+5511999998888\",\"text\":\"oi\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void webhookSemChannelAccountRetorna400() throws Exception {
+        mvc.perform(post("/api/webhooks/inbound")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"provider\":\"zap\",\"contactIdentity\":\"+5511999998888\",\"text\":\"oi\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void webhookSemContactIdentityRetorna400() throws Exception {
+        mvc.perform(post("/api/webhooks/inbound")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"provider\":\"zap\",\"channelAccount\":\"loja-oficial\",\"text\":\"oi\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void webhookSemTextRetorna400() throws Exception {
+        mvc.perform(post("/api/webhooks/inbound")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"provider\":\"zap\",\"channelAccount\":\"loja-oficial\",\"contactIdentity\":\"+5511999998888\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void webhookTextBrancoRetorna400() throws Exception {
+        mvc.perform(post("/api/webhooks/inbound")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"provider\":\"zap\",\"channelAccount\":\"loja-oficial\",\"contactIdentity\":\"+5511999998888\",\"text\":\"\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void webhookSemExternalIdEhPermitido() throws Exception {
+        mvc.perform(post("/api/webhooks/inbound")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"provider\":\"zap\",\"channelAccount\":\"loja-oficial\",\"contactIdentity\":\"+5511999998888\",\"text\":\"campo opcional ok\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void webhookSemSentAtEhPermitido() throws Exception {
+        mvc.perform(post("/api/webhooks/inbound")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"provider\":\"zap\",\"channelAccount\":\"loja-oficial\",\"contactIdentity\":\"+5511999998888\",\"text\":\"campo opcional ok\"}"))
+                .andExpect(status().isOk());
+    }
 }
