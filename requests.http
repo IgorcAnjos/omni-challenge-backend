@@ -37,3 +37,10 @@ Content-Type: application/json
   "text": "mais uma mensagem",
   "sentAt": "2026-06-01T03:00:00Z"
 }
+
+### Marcar conversa 1 como lida (zera unreadCount, dispara SSE conversation-updated)
+PATCH http://localhost:8080/api/conversations/1/read
+
+### Stream de eventos SSE (manter aberto; eventos chegam conforme inbound/reply/read ocorrem)
+GET http://localhost:8080/api/events
+Accept: text/event-stream
